@@ -3,6 +3,7 @@
 namespace audunru\ExportResponse\Tests\Unit;
 
 use audunru\ExportResponse\Tests\TestCase;
+use DateTimeImmutable;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Testing\TestResponse;
 
@@ -49,6 +50,18 @@ class CollectionToCsvTest extends TestCase
         $response = new TestResponse(collect([['int' => 0, 'float' => 0.0, 'string' => '0', 'false' => false]])->toCsv('filename.csv'));
 
         $this->assertSame([['int', 'float', 'string', 'false'], ['0', '0', '0', '']], $this->parseCsv($response->streamedContent()));
+    }
+
+    public function test_it_writes_dates_as_iso_8601()
+    {
+        $response = new TestResponse(collect([
+            ['date' => new DateTimeImmutable('2026-01-02 UTC'), 'datetime' => new DateTimeImmutable('2026-01-02 13:14:15 UTC')],
+        ])->toCsv('filename.csv'));
+
+        $this->assertSame(
+            [['date', 'datetime'], ['2026-01-02T00:00:00+00:00', '2026-01-02T13:14:15+00:00']],
+            $this->parseCsv($response->streamedContent())
+        );
     }
 
     private function parseCsv(string $content): array
