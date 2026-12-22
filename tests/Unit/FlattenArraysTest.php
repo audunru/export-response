@@ -51,4 +51,36 @@ class FlattenArraysTest extends TestCase
         $this->assertEquals(['description' => 'Name', 'gross_cost' => 100], $result->first());
         $this->assertEquals(['description' => 'Other name', 'gross_cost' => 200], $result->last());
     }
+
+    public function test_it_keeps_zero_values()
+    {
+        $result = collect([
+            ['int' => 0, 'float' => 0.0, 'string' => '0', 'null' => null, 'empty' => '', 'array' => [], 'false' => false],
+        ])->flattenArrays();
+
+        $this->assertSame(
+            ['int' => 0, 'float' => 0.0, 'string' => '0', 'null' => null, 'empty' => null, 'array' => null, 'false' => null],
+            $result->first()
+        );
+    }
+
+    public function test_it_keeps_numeric_column_names()
+    {
+        $result = collect([
+            ['name' => 'Navn', '2025' => 1],
+            ['name' => 'Noe annet', '2026' => 2],
+        ])->flattenArrays();
+
+        $this->assertSame(['name' => 'Navn', '2025' => 1, '2026' => null], $result->first());
+        $this->assertSame(['name' => 'Noe annet', '2025' => null, '2026' => 2], $result->last());
+    }
+
+    public function test_it_uses_given_columns()
+    {
+        $result = collect([
+            ['id' => 1, 'data' => ['foo' => 'bar'], 'Price inc. VAT' => 125, '2025' => 5],
+        ])->flattenArrays(['2025', 'Price inc. VAT', 'missing', 'data.foo']);
+
+        $this->assertSame(['2025' => 5, 'Price inc. VAT' => 125, 'missing' => null, 'data.foo' => 'bar'], $result->first());
+    }
 }

@@ -10,9 +10,9 @@ class FlattenArrays
 {
     public function __invoke()
     {
-        return function (): Enumerable {
+        return function (?array $columns = null): Enumerable {
             $replaceIfEmpty = function (mixed $value, mixed $replace = null) {
-                return empty($value) ? $replace : $value;
+                return in_array($value, [null, '', [], false], true) ? $replace : $value;
             };
 
             $items = $this->map(function (mixed $item) use ($replaceIfEmpty) {
@@ -26,12 +26,20 @@ class FlattenArrays
                 return $item;
             });
 
+            if (! is_null($columns)) {
+                $keys = array_fill_keys($columns, null);
+
+                return $items->map(function (array $item) use ($keys) {
+                    return array_replace($keys, array_intersect_key($item, $keys));
+                });
+            }
+
             $keys = $items->reduce(function (array $carry, $item) {
-                return array_merge($carry, array_fill_keys(array_keys($item), null));
+                return array_replace($carry, array_fill_keys(array_keys($item), null));
             }, []);
 
             return $items->map(function (array $item) use ($keys) {
-                return array_merge($keys, $item);
+                return array_replace($keys, $item);
             });
         };
     }

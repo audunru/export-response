@@ -135,6 +135,24 @@ class ProductController extends Controller
 
 Please use lazy collections when you can. During testing, using `Product::lazy()` to export 10,000 products took about 2MB of memory, compared to 44 MB of memory using `Product::all()`. Both exports took the same amount of time (around 45 seconds).
 
+If you know the columns, give them to `toCsv` or `toXlsx`:
+
+```php
+return Product::lazy()->toCsv('filename.csv', columns: ['id', 'name', 'price', 'category.name']);
+```
+
+- The header row is always written, also when the collection is empty. Without `columns`, an empty collection gives a file with no header row.
+- A lazy collection is read once. Without `columns`, it is read twice: first to find the columns, and then to write the rows. For a lazy database query, this means that every query runs twice.
+- The columns are written in the order that you give. Keys that are not in the list are left out, and a missing key gives an empty cell. A column that you give more than once is written once.
+- Use "dot" notation for nested values. The name must be the same as the key after the row is flattened, so a key that contains a dot (for example `Price inc. VAT`) also works.
+
+If you have replaced the `flattenArrays` macro in the configuration, your macro must accept `?array $columns = null` and return only these columns, in this order.
+
+### Values
+
+- `null`, `false`, empty strings and empty arrays give an empty cell. Zero is written as `0`.
+- `DateTimeInterface` values get the format `yyyy-mm-dd` in XLSX when the time is 00:00:00, and `yyyy-mm-dd hh:mm:ss` when it is not. In CSV, they are written as ISO 8601, for example `2026-01-02T13:14:15+00:00`.
+
 ## Step 3: Exporting a response
 
 In order to retrieve an API response as CSV instead of JSON, send a request to your API with the `Accept` header set to `text/csv`.
