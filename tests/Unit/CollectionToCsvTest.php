@@ -44,6 +44,13 @@ class CollectionToCsvTest extends TestCase
         $this->assertEquals(self::EXPECTED, $this->parseCsv($response->streamedContent()));
     }
 
+    public function test_it_keeps_zero_values()
+    {
+        $response = new TestResponse(collect([['int' => 0, 'float' => 0.0, 'string' => '0', 'false' => false]])->toCsv('filename.csv'));
+
+        $this->assertSame([['int', 'float', 'string', 'false'], ['0', '0', '0', '']], $this->parseCsv($response->streamedContent()));
+    }
+
     private function parseCsv(string $content): array
     {
         $stream = fopen('php://memory', 'r+');

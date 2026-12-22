@@ -29,14 +29,33 @@ class CollectionToXlsxTest extends TestCase
         $this->assertXlsxHasNoFormulasAndKeepsValues($response->streamedContent());
     }
 
-    private function assertXlsxHasNoFormulasAndKeepsValues(string $content): void
+    public function test_it_keeps_zero_values()
+    {
+        $response = new TestResponse(collect([['int' => 0, 'float' => 0.0, 'string' => '0', 'false' => false]])->toXlsx('filename.xlsx'));
+
+        $sheet = $this->getXlsxPart($response->streamedContent(), 'xl/worksheets/sheet1.xml');
+
+        $this->assertMatchesRegularExpression('~<c r="A2"[^>]*><v>0</v></c>~', $sheet);
+        $this->assertMatchesRegularExpression('~<c r="B2"[^>]*><v>0</v></c>~', $sheet);
+        $this->assertMatchesRegularExpression('~<c r="C2"[^>]*><is><t>0</t></is></c>~', $sheet);
+        $this->assertStringNotContainsString('r="D2"', $sheet);
+    }
+
+    private function getXlsxPart(string $content, string $name): string
     {
         $filename = tempnam(sys_get_temp_dir(), '');
         File::put($filename, $content);
         $zip = new ZipArchive;
         $zip->open($filename);
-        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $part = $zip->getFromName($name);
         $zip->close();
+
+        return $part;
+    }
+
+    private function assertXlsxHasNoFormulasAndKeepsValues(string $content): void
+    {
+        $sheet = $this->getXlsxPart($content, 'xl/worksheets/sheet1.xml');
 
         $this->assertStringNotContainsString('<f>', $sheet);
 
