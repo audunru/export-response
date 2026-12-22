@@ -16,8 +16,8 @@ class ToXlsx
 {
     public function __invoke()
     {
-        return function (string $filename): StreamedResponse {
-            return (new StreamedResponse(function () {
+        return function (string $filename, ?array $columns = null): StreamedResponse {
+            return (new StreamedResponse(function () use ($columns) {
                 // openspout 4 has setFormat(), openspout 5 has withFormat()
                 $setFormat = method_exists(Style::class, 'withFormat') ? 'withFormat' : 'setFormat';
                 $dateStyle = (new Style)->{$setFormat}('yyyy-mm-dd');
@@ -32,12 +32,17 @@ class ToXlsx
                 $toRow = fn (array $values): Row => new Row(array_map($toCell, array_values($values)));
 
                 $writer = SimpleExcelWriter::create('php://output', 'xlsx')->noHeaderRow();
-                $isFirstRow = true;
+                $isHeaderWritten = false;
 
-                foreach ($this->flattenArrays() as $row) {
-                    if ($isFirstRow) {
+                if (! is_null($columns)) {
+                    $writer->addRow($toRow($columns));
+                    $isHeaderWritten = true;
+                }
+
+                foreach ($this->flattenArrays($columns) as $row) {
+                    if (! $isHeaderWritten) {
                         $writer->addRow($toRow(array_keys($row)));
-                        $isFirstRow = false;
+                        $isHeaderWritten = true;
                     }
                     $writer->addRow($toRow($row));
                 }

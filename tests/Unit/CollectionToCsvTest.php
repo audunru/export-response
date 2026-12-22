@@ -64,6 +64,61 @@ class CollectionToCsvTest extends TestCase
         );
     }
 
+    public function test_it_writes_nothing_from_empty_collection_without_columns()
+    {
+        $response = new TestResponse(LazyCollection::make([])->toCsv('filename.csv'));
+
+        $this->assertSame('', $response->streamedContent());
+    }
+
+    public function test_it_writes_header_row_from_empty_collection_with_columns()
+    {
+        $response = new TestResponse(LazyCollection::make([])->toCsv('filename.csv', columns: ['date', 'amount']));
+
+        $this->assertSame([['date', 'amount']], $this->parseCsv($response->streamedContent()));
+    }
+
+    public function test_it_reads_lazy_collection_once_with_columns()
+    {
+        $reads = 0;
+        $rows = LazyCollection::make(function () use (&$reads) {
+            $reads++;
+            yield ['id' => 1];
+            yield ['id' => 2];
+        });
+
+        $response = new TestResponse($rows->toCsv('filename.csv', columns: ['id']));
+
+        $this->assertSame([['id'], ['1'], ['2']], $this->parseCsv($response->streamedContent()));
+        $this->assertSame(1, $reads);
+    }
+
+    public function test_it_writes_given_columns_in_order()
+    {
+        $response = new TestResponse(collect([
+            ['id' => 1, 'name' => 'Navn', 'data' => ['foo' => 'bar']],
+        ])->toCsv('filename.csv', columns: ['data.foo', 'missing', 'id']));
+
+        $this->assertSame([['data.foo', 'missing', 'id'], ['bar', '', '1']], $this->parseCsv($response->streamedContent()));
+    }
+
+    public function test_it_matches_column_name_that_contains_a_dot()
+    {
+        $response = new TestResponse(collect([
+            ['id' => 1, 'Price inc. VAT' => 125],
+        ])->toCsv('filename.csv', columns: ['Price inc. VAT']));
+
+        $this->assertSame([['Price inc. VAT'], ['125']], $this->parseCsv($response->streamedContent()));
+    }
+
+    public function test_it_escapes_formula_characters_in_given_columns()
+    {
+        config(['export-response.escape-csv-formulas' => true]);
+        $response = new TestResponse(collect([['=key' => '=1+1']])->toCsv('filename.csv', columns: ['=key']));
+
+        $this->assertSame([["'=key"], ["'=1+1"]], $this->parseCsv($response->streamedContent()));
+    }
+
     private function parseCsv(string $content): array
     {
         $stream = fopen('php://memory', 'r+');

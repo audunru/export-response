@@ -74,4 +74,13 @@ class FlattenArraysTest extends TestCase
         $this->assertSame(['name' => 'Navn', '2025' => 1, '2026' => null], $result->first());
         $this->assertSame(['name' => 'Noe annet', '2025' => null, '2026' => 2], $result->last());
     }
+
+    public function test_it_uses_given_columns()
+    {
+        $result = collect([
+            ['id' => 1, 'data' => ['foo' => 'bar'], 'Price inc. VAT' => 125, '2025' => 5],
+        ])->flattenArrays(['2025', 'Price inc. VAT', 'missing', 'data.foo']);
+
+        $this->assertSame(['2025' => 5, 'Price inc. VAT' => 125, 'missing' => null, 'data.foo' => 'bar'], $result->first());
+    }
 }

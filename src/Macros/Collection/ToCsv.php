@@ -10,8 +10,8 @@ class ToCsv
 {
     public function __invoke()
     {
-        return function (string $filename): StreamedResponse {
-            return (new StreamedResponse(function () {
+        return function (string $filename, ?array $columns = null): StreamedResponse {
+            return (new StreamedResponse(function () use ($columns) {
                 // If enabled, prefix strings that a spreadsheet program can read as a formula with "'" to prevent CSV injection
                 $escape = fn (mixed $value): mixed => config('export-response.escape-csv-formulas') && is_string($value) && ! is_numeric($value) && preg_match('/^[=+\-@\t\r]/', $value)
                     ? "'".$value
@@ -19,12 +19,17 @@ class ToCsv
                 $toRow = fn (array $values): array => array_map($escape, array_values($values));
 
                 $writer = SimpleExcelWriter::createWithoutBom('php://output', 'csv')->noHeaderRow();
-                $isFirstRow = true;
+                $isHeaderWritten = false;
 
-                foreach ($this->flattenArrays() as $row) {
-                    if ($isFirstRow) {
+                if (! is_null($columns)) {
+                    $writer->addRow($toRow($columns));
+                    $isHeaderWritten = true;
+                }
+
+                foreach ($this->flattenArrays($columns) as $row) {
+                    if (! $isHeaderWritten) {
                         $writer->addRow($toRow(array_keys($row)));
-                        $isFirstRow = false;
+                        $isHeaderWritten = true;
                     }
                     $writer->addRow($toRow($row));
                 }

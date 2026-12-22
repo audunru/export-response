@@ -53,6 +53,51 @@ class CollectionToXlsxTest extends TestCase
         $this->assertSame(['46024.5515625', 'yyyy-mm-dd hh:mm:ss'], $this->getValueAndFormat($content, 'B2'));
     }
 
+    public function test_it_writes_header_row_from_empty_collection_with_columns()
+    {
+        $response = new TestResponse(LazyCollection::make([])->toXlsx('filename.xlsx', columns: ['date', 'amount']));
+
+        $this->assertSame([['date', 'amount']], $this->getRows($response->streamedContent()));
+    }
+
+    public function test_it_reads_lazy_collection_once_with_columns()
+    {
+        $reads = 0;
+        $rows = LazyCollection::make(function () use (&$reads) {
+            $reads++;
+            yield ['id' => 1];
+            yield ['id' => 2];
+        });
+
+        $response = new TestResponse($rows->toXlsx('filename.xlsx', columns: ['id']));
+
+        $this->assertSame([['id'], [1], [2]], $this->getRows($response->streamedContent()));
+        $this->assertSame(1, $reads);
+    }
+
+    public function test_it_writes_given_columns_in_order()
+    {
+        $response = new TestResponse(collect([
+            ['id' => 1, 'name' => 'Navn', 'data' => ['foo' => 'bar']],
+        ])->toXlsx('filename.xlsx', columns: ['data.foo', 'missing', 'id']));
+
+        $this->assertSame([['data.foo', 'missing', 'id'], ['bar', '', 1]], $this->getRows($response->streamedContent()));
+    }
+
+    public function test_it_matches_column_name_that_contains_a_dot()
+    {
+        $response = new TestResponse(collect([
+            ['id' => 1, 'Price inc. VAT' => 125],
+        ])->toXlsx('filename.xlsx', columns: ['Price inc. VAT']));
+
+        $this->assertSame([['Price inc. VAT'], [125]], $this->getRows($response->streamedContent()));
+    }
+
+    private function getRows(string $content): array
+    {
+        return $this->getExcelReader($content)->noHeaderRow()->getRows()->toArray();
+    }
+
     private function getValueAndFormat(string $content, string $reference): array
     {
         $sheet = simplexml_load_string($this->getXlsxPart($content, 'xl/worksheets/sheet1.xml'));
