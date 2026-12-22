@@ -1,3 +1,9 @@
+# [5.3.0](https://github.com/audunru/export-response/compare/v5.2.0...v5.3.0) (2026-12-22)
+
+### Features
+
+* add columns option and keep typed values in exports ([#144](https://github.com/audunru/export-response/issues/144)) ([9e6e191](https://github.com/audunru/export-response/commit/9e6e191775677ae944718f3d3ae2d1b940093053))
+
 # [5.2.0](https://github.com/audunru/export-response/compare/v5.1.3...v5.2.0) (2026-10-30)
 
 
