@@ -143,7 +143,7 @@ return Product::lazy()->toCsv('filename.csv', columns: ['id', 'name', 'price', '
 
 - The header row is always written, also when the collection is empty. Without `columns`, an empty collection gives a file with no header row.
 - A lazy collection is read once. Without `columns`, it is read twice: first to find the columns, and then to write the rows. For a lazy database query, this means that every query runs twice.
-- The columns are written in the order that you give. Keys that are not in the list are left out, and a missing key gives an empty cell.
+- The columns are written in the order that you give. Keys that are not in the list are left out, and a missing key gives an empty cell. A column that you give more than once is written once.
 - Use "dot" notation for nested values. The name must be the same as the key after the row is flattened, so a key that contains a dot (for example `Price inc. VAT`) also works.
 
 If you have replaced the `flattenArrays` macro in the configuration, your macro must accept `?array $columns = null` and return only these columns, in this order.

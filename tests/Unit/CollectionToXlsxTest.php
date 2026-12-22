@@ -93,6 +93,15 @@ class CollectionToXlsxTest extends TestCase
         $this->assertSame([['Price inc. VAT'], [125]], $this->getRows($response->streamedContent()));
     }
 
+    public function test_it_writes_repeated_column_once()
+    {
+        $response = new TestResponse(collect([
+            ['id' => 1, 'name' => 'Navn', '2025' => 5],
+        ])->toXlsx('filename.xlsx', columns: ['2025', 2025, 'id', 'name', 'id']));
+
+        $this->assertSame([['2025', 'id', 'name'], [5, 1, 'Navn']], $this->getRows($response->streamedContent()));
+    }
+
     private function getRows(string $content): array
     {
         return $this->getExcelReader($content)->noHeaderRow()->getRows()->toArray();

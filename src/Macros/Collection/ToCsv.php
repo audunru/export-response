@@ -22,7 +22,7 @@ class ToCsv
                 $isHeaderWritten = false;
 
                 if (! is_null($columns)) {
-                    $writer->addRow($toRow($columns));
+                    $writer->addRow($toRow(array_unique($columns)));
                     $isHeaderWritten = true;
                 }
 
