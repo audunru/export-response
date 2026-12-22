@@ -1,3 +1,11 @@
+# [6.0.0](https://github.com/audunru/export-response/compare/v5.3.0...v6.0.0) (2026-12-22)
+
+* feat!: require PHP 8.4 ([#145](https://github.com/audunru/export-response/issues/145)) ([6dc216c](https://github.com/audunru/export-response/commit/6dc216c6686a95933a001c730cad9094477dd781))
+
+### BREAKING CHANGES
+
+* PHP 8.4 is now the minimum required version.
+
 # [5.3.0](https://github.com/audunru/export-response/compare/v5.2.0...v5.3.0) (2026-12-22)
 
 ### Features
